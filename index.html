@@ -157,9 +157,31 @@ function snap(){
 
 document.getElementById("bImg").onclick = function(){
   snap().then(function(cv){
-    cv.toBlob(function(b){ save(b, "경조사정산표.png"); }, "image/png");
+    cv.toBlob(function(b){
+      var file = new File([b], "경조사정산표.png", {type: "image/png"});
+      // 1순위: 공유창 열기 -> "이미지 저장"(아이폰) / 갤러리(갤럭시)
+      if (navigator.canShare && navigator.canShare({files: [file]})) {
+        navigator.share({files: [file]}).catch(function(e){
+          if (e && e.name !== "AbortError") showImg(b);
+        });
+      } else {
+        showImg(b);
+      }
+    }, "image/png");
   }).catch(function(e){ alert("사진 저장 실패: " + e); });
 };
+
+// 2순위: 사진을 크게 띄워서 길게 눌러 저장
+function showImg(b){
+  var url = URL.createObjectURL(b);
+  var o = document.createElement("div");
+  o.style.cssText = "position:fixed;inset:0;z-index:99;background:#000;overflow:auto;text-align:center";
+  o.innerHTML = '<div style="color:#fff;font-size:16px;padding:12px;background:#c62828;position:sticky;top:0">사진을 손가락으로 길게 누르고 "사진 저장"을 고르세요</div>'
+    + '<img src="' + url + '" style="width:100%;display:block">'
+    + '<button style="margin:12px;padding:12px 30px;font-size:16px">닫기</button>';
+  o.querySelector("button").onclick = function(){ o.remove(); URL.revokeObjectURL(url); };
+  document.body.appendChild(o);
+}
 
 document.getElementById("bPdf").onclick = function(){
   snap().then(function(cv){
