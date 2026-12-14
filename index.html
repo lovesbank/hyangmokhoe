@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>경조사 정산표</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  body{margin:0;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:#f3f3f3}
+  .bar{position:sticky;top:0;z-index:5;background:#fff;padding:8px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid #ccc}
+  .bar button{flex:1;min-width:90px;padding:9px 4px;font-size:15px;font-weight:bold;border:0;border-radius:8px;color:#fff;cursor:pointer}
+  #bImg{background:#2e7d32}#bPdf{background:#c62828}#bHwp{background:#1565c0}
+  .hint{font-size:12px;color:#666;padding:4px 10px}
+  .wrap{overflow:auto;padding:8px}
+  .wrap{padding:4px}
+  #fit{overflow:hidden}
+  #cap{display:inline-block;transform-origin:0 0;background:#fff;padding:2px}
+  table{border-collapse:collapse;font-size:13px;table-layout:auto;background:#fff}
+  th,td{border:1px dotted #000;padding:3px 8px;height:22px;text-align:center;white-space:nowrap;outline:none}
+  thead th{border:1px solid #888;background:#cfe2f3;font-weight:bold}
+  thead tr.t1 th.l{background:#d9d9d9;font-size:15px;height:44px}
+  thead tr.t1 th.r{background:#fff;font-size:15px}
+  td.g{background:#b7e1cd}
+  td.o{background:#fce5cd}
+  td.p{background:#ead1dc}
+  td:focus,th:focus{box-shadow:inset 0 0 0 2px #1a73e8}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button id="bImg">사진으로 저장</button>
+  <button id="bPdf">PDF로 저장</button>
+  <button id="bHwp">한글 파일로 저장</button>
+</div>
+<div class="wrap">
+<div id="fit">
+<div id="cap">
+<table id="tbl">
+  <thead>
+    <tr class="t1">
+      <th class="l" colspan="5" contenteditable="true">2026년 7월 8일 까지 정산</th>
+      <th class="r" colspan="4" contenteditable="true">카카오뱅크: 7979-88-79457 성점순</th>
+    </tr>
+    <tr>
+      <th rowspan="2" contenteditable="true">순번</th>
+      <th rowspan="2" contenteditable="true">이름</th>
+      <th rowspan="2" contenteditable="true">전화번호</th>
+      <th colspan="2" contenteditable="true">2026년 현재 정산내역</th>
+      <th colspan="4" contenteditable="true">경조사(4회)</th>
+    </tr>
+    <tr>
+      <th contenteditable="true">회비납부내역</th>
+      <th contenteditable="true">화환</th>
+      <th contenteditable="true">1회</th>
+      <th contenteditable="true">2회</th>
+      <th contenteditable="true">3회</th>
+      <th contenteditable="true">4회</th>
+    </tr>
+  </thead>
+  <tbody id="tb"></tbody>
+</table>
+</div>
+</div>
+</div>
+
+<script>
+// [순번, 이름, 전화, 회비납부, 화환, 1회, 2회, 3회, 4회]
+var D = [
+[1,"강봉철","010 4046 5169","","","22.12.23 대체","22.12.23 대체","",""],
+[2,"김길환","010 3662 4368","","","","","",""],
+[3,"문병희","010 2630 6580","26.6.28","23.11.30 어머님생신","23.11.30어머니생신","","",""],
+[4,"박웅기","010 3790 4015","","","25.1.7 모친상","","",""],
+[5,"박균영","010 2508 9044","26.01.11","23.5.25 아내생일","26.7.5 장모생신대체","26.7.5 장모생신대체","26.7.5 생활비대체","26.7.5 생활비대체"],
+[6,"신호림","010 7569 5785","","22.07.25 강남스시","18.08.장인상","19.09.모친상","",""],
+[7,"윤민호","010 4662 5794","","","22.01 장인상","26.04.17 모친상","",""],
+[8,"이광춘","010 4737 1191","26.05.29","17.09.장모","17.06.본인결혼","20.02.부친상","",""],
+[9,"정일동","010 5205 7905","26.02.10","","21.01.모친상","26.7.5 생활비대체","26.7.5 생활비대체","26.7.5 생활비대체"],
+[10,"강대순","010 9877 9762","","17. 09 시부","","","",""],
+[11,"김현옥","010 7618 7051","26.04.07","","21.05.16 딸결혼","26.7.1 시어머니 팔순","26.7.1 시어머니 팔순",""],
+[12,"박주연","010 9070 6296","","21.10.","18.06.딸결혼","21.10.남편회갑","",""],
+[13,"성주희","010 8995 4198","26.01.01","","17.08.모친상","20.07.부친상","23.3.14 시부상",""],
+[14,"성지현","010 5442 2860","","","22.01 아들결혼","","",""],
+[15,"정화순","010 2271 7085","","","21.11.22 부친상","26.05.20 시부상","",""],
+[16,"조정아","010 8866 6585","26.6.26","2018.오빠","16.01.시모상","18.12.모친상","23.11.04 아들결혼","24.07.27 아들결혼"],
+[17,"장재영","010 4755 9575","","","23.08.16진주혼","","",""],
+[18,"조철현","010 6273 2866","","","24.12.13장인팔순","25.10.20 모친생신","",""],
+[19,"이덕원","010 6230 8413","","","23.06.09자녀상","24.11.07모친상","",""],
+[20,"안수학","010 6395 8598","","23.11.29","22.12.12 장인상","23.11.29결혼기념일","",""],
+[21,"정상훈","010 8061 7529","","","20.07 병원비","20.07. 병원비","",""],
+[22,"김장수","010 5318 7282","26.06.23","","24.03.08 딸결혼","26.05.01 빙부상","",""],
+[23,"양서희","010 5328 5570","","","23.05.04","25.4.1 생일대체","26.5.4 생일대체",""],
+[24,"배소현","010 8860 5004","","23.09.20","23.09.20 병원비대체","24.04.19병원비대체","24.04.19병원비대체",""],
+[25,"김진욱","010 6245 9191","","","25.12.03 여행대체","25.12.03 여행대체","",""]
+];
+// 화환 칸 주황색 행 번호
+var ORANGE = [3,5,6,8,9,10,11,12,16,18,19,20,23,24,25];
+
+(function build(){
+  var h = "";
+  D.forEach(function(r){
+    h += "<tr>";
+    for (var c = 0; c < 9; c++){
+      var cls = "";
+      if (c === 3) cls = "g";
+      else if (c === 4 && ORANGE.indexOf(r[0]) > -1) cls = "o";
+      else if (c >= 5 && r[c] !== "" && !(r[0] === 3 && c === 5)) cls = "p";
+      h += '<td contenteditable="true" data-o="' + cls + '" class="' + cls + '">' + r[c] + '</td>';
+    }
+    h += "</tr>";
+  });
+  var tb = document.getElementById("tb");
+  tb.innerHTML = h;
+  // 글씨가 있으면 칸 색이 자동으로 바뀜 (회비=초록, 화환=주황, 경조사=분홍)
+  function paint(td){
+    var i = td.cellIndex, has = td.textContent.trim() !== "";
+    td.className = !has ? (td.getAttribute("data-o") || "") : (i === 3 ? "g" : i === 4 ? "o" : i >= 5 ? "p" : "");
+  }
+  tb.addEventListener("input", function(e){
+    var td = e.target.closest ? e.target.closest("td") : null;
+    if (td) paint(td);
+  });
+})();
+
+function save(blob, name){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+function fit(){
+  var cap = document.getElementById("cap"), box = document.getElementById("fit");
+  cap.style.transform = "none";
+  var w = cap.offsetWidth, h = cap.offsetHeight;
+  var bar = document.querySelector(".bar");
+  var aw = document.documentElement.clientWidth - 8;
+  var ah = window.innerHeight - bar.offsetHeight - 12;
+  var k = Math.min(1, aw / w, ah / h);
+  cap.style.transform = "scale(" + k + ")";
+  box.style.width = (w * k) + "px";
+  box.style.height = (h * k) + "px";
+  return k;
+}
+fit();
+window.addEventListener("resize", fit);
+window.addEventListener("load", fit);
+
+function snap(){
+  var el = document.getElementById("cap");
+  el.style.transform = "none";
+  var ae = document.activeElement; if (ae && ae.blur) ae.blur();
+  return html2canvas(el, {scale: 2, backgroundColor: "#ffffff", windowWidth: el.scrollWidth + 20}).then(function(c){ fit(); return c; }, function(e){ fit(); throw e; });
+}
+
+document.getElementById("bImg").onclick = function(){
+  snap().then(function(cv){
+    cv.toBlob(function(b){ save(b, "경조사정산표.png"); }, "image/png");
+  }).catch(function(e){ alert("사진 저장 실패: " + e); });
+};
+
+document.getElementById("bPdf").onclick = function(){
+  snap().then(function(cv){
+    var jsPDF = window.jspdf.jsPDF;
+    var pdf = new jsPDF({orientation: "landscape", unit: "pt", format: "a4"});
+    var pw = pdf.internal.pageSize.getWidth() - 30;
+    var ph = pdf.internal.pageSize.getHeight() - 30;
+    var r = Math.min(pw / cv.width, ph / cv.height);
+    var w = cv.width * r, h = cv.height * r;
+    pdf.addImage(cv.toDataURL("image/png"), "PNG", (pdf.internal.pageSize.getWidth() - w) / 2, 15, w, h);
+    pdf.save("경조사정산표.pdf");
+  }).catch(function(e){ alert("PDF 저장 실패: " + e); });
+};
+
+// 한글 프로그램에서 열리는 문서(.doc) 형식으로 저장
+document.getElementById("bHwp").onclick = function(){
+  var src = document.getElementById("tbl");
+  var cl = src.cloneNode(true);
+  var so = src.querySelectorAll("th,td"), co = cl.querySelectorAll("th,td");
+  for (var i = 0; i < so.length; i++){
+    var cs = getComputedStyle(so[i]);
+    co[i].removeAttribute("contenteditable");
+    co[i].removeAttribute("class");
+    co[i].setAttribute("style", "background:" + cs.backgroundColor + ";border:1px solid #000;text-align:center;font-size:10pt;padding:2px;" + (cs.fontWeight >= 600 ? "font-weight:bold;" : ""));
+  }
+  cl.setAttribute("border", "1");
+  cl.setAttribute("style", "border-collapse:collapse;");
+  var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>경조사 정산표</title></head><body>' + cl.outerHTML + '</body></html>';
+  save(new Blob(["﻿" + html], {type: "application/msword"}), "경조사정산표.doc");
+};
+</script>
+</body>
+</html>
